@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>75 Hard Faith Tracker</title>
+<meta name="claude:search" content="A shared 75-day discipline tracker for a faith-based 75 Hard challenge. Each person checks off seven daily disciplines (Word, prayer, two workouts, fuel, water, witness), sees the day's Bible reading, writes a one-line daily report, and watches a 75-square progress grid fill in. A crew board shows every participant's day count and latest report, like a team habit tracker or accountability chart.">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: steady, workmanlike, encouraging — a coach's clipboard, not a hype poster
+   IDEA: a blacksmith's tally plate: 75 squares struck one by one
+   PICTURE: the big day count + the 75-square grid; today's checklist is the working tool
+   COLOUR+TYPE: oxblood field, iron ink, struck-gold accent; Oswald numerals over Inter text
+   LAYOUT: hero band (day + reading), checklist, grid, crew board; one column on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#15171b);--ink:light-dark(#17191e,#eeece7);--mut:light-dark(#5d5f66,#a3a5ab);--line:light-dark(#e2ded6,#2c2f36);--card:light-dark(#fff,#1d2026);--ox:#7a1f2b;--ox2:light-dark(#f3e6e7,#3a1a20);--gold:#d9a521;--ok:light-dark(#2f6b3f,#6fbf82)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+h1,h2,.num{font-family:Oswald,Impact,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:24px;margin-bottom:14px}.mut{color:var(--mut)}.sm{font-size:14px}
+button,input,textarea{font:inherit;font-size:16px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--ox);color:#fff;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:focus-visible,.cell:focus-visible,.chk:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.hero{background:var(--ox);color:#fff}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:end}
+.kick{font-size:15px;opacity:.85;margin-bottom:6px}
+.big{font-size:clamp(72px,14vw,150px);letter-spacing:-1px}
+.big small{font-size:.32em;opacity:.8;margin-left:8px;letter-spacing:0}
+.bar{height:12px;background:rgba(255,255,255,.18);border-radius:6px;overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .6s}
+.read{background:rgba(0,0,0,.22);border-radius:14px;padding:18px 20px}
+.read .num{font-size:34px;color:var(--gold);margin:4px 0}
+.status{margin-top:14px;font-size:15px}
+@media(max-width:700px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band hero"><div class="wrap hgrid">
+  <div>
+    <div class="kick" id="kick">75 Hard · Faith Edition</div>
+    <h1 class="big" id="dayBig">—<small>of 75</small></h1>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="status" id="status">Connecting…</div>
+  </div>
+  <div class="read">
+    <div class="sm" style="opacity:.85">Today's reading</div>
+    <div class="num" id="reading">—</div>
+    <div class="sm" id="phase" style="opacity:.85"></div>
+  </div>
+</div></header>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.datebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.datebar b{font-size:17px}
+.list{display:grid;gap:8px}
+.chk{display:flex;gap:14px;align-items:center;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;min-height:58px}
+.chk input{width:24px;height:24px;accent-color:var(--ox);flex:none}
+.chk .t{font-weight:600}.chk .d{font-size:14px;color:var(--mut)}
+.chk.on{border-color:var(--ox);background:var(--ox2)}
+textarea{width:100%;min-height:84px;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--card);color:var(--ink);resize:vertical}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.grid75{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px}
+@media(max-width:520px){.grid75{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.cell{aspect-ratio:1;border-radius:6px;border:1.5px solid var(--line);background:var(--card);font:600 12px Inter,sans-serif;color:var(--mut);display:grid;place-items:center;cursor:pointer;padding:0}
+.cell.full{background:var(--ox);border-color:var(--ox);color:#fff}
+.cell.part{background:var(--ox2);border-color:var(--ox);color:var(--ink)}
+.cell.miss{border-color:#b3261e;color:#b3261e;border-style:dashed}
+.cell.today{box-shadow:0 0 0 3px var(--gold)}
+.cell.sel{outline:2px solid var(--ink);outline-offset:1px}
+.cell.fut{cursor:default;opacity:.55}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--sw);border:1px solid var(--ox)}
+</style>
+<main class="band"><div class="wrap">
+  <section id="signBox" hidden style="max-width:560px">
+    <h2>Join the crew</h2>
+    <p class="mut">Enter your first name and choose a 4 to 8 digit PIN. Use the same name and PIN on any device to pick up where you left off.</p>
+    <form id="signForm" class="row" style="align-items:flex-end">
+      <label class="sm" style="flex:1 1 180px">Name<br><input id="nm" autocomplete="given-name" maxlength="40" required style="width:100%;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></label>
+      <label class="sm" style="flex:0 1 130px">PIN<br><input id="pin" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required type="password" style="width:100%;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></label>
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+    <p class="sm" id="signErr" style="color:#b3261e"></p>
+  </section>
+  <section id="startBox" hidden style="max-width:560px">
+    <h2>Begin your 75 days</h2>
+    <p class="mut">Pick your Day 1. Miss any discipline and you restart at Day 1. Grace covers the failure, and the restart builds the habit.</p>
+    <label class="sm" for="startDate">Day 1 date</label>
+    <div class="row" style="margin-top:4px"><input type="date" id="startDate" style="min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"><button class="btn" id="startBtn">Start</button></div>
+  </section>
+
+  <div class="two" id="trackBox" hidden>
+    <section>
+      <div class="datebar"><h2 style="margin:0">Checklist</h2><b id="selLabel"></b><button class="btn ghost" id="toToday" hidden>Back to today</button></div>
+      <div class="list" id="list"></div>
+      <h2 style="margin-top:24px">Daily report</h2>
+      <textarea id="report" maxlength="280" placeholder="One line for your crew: how it went and what God showed you."></textarea>
+      <div class="row"><button class="btn" id="saveRep">Save report</button><span class="sm mut" id="saved"></span></div>
+    </section>
+    <section>
+      <h2>The 75</h2>
+      <div class="grid75" id="grid"></div>
+      <div class="legend"><span style="--sw:var(--ox)">All 7 done</span><span style="--sw:var(--ox2)">Partial</span><span style="--sw:transparent">Not yet</span></div>
+      <p class="sm mut" style="margin-top:14px">Tap a past day to fix a box you forgot to check.</p>
+      <div class="row"><button class="btn ghost" id="restart">Restart at Day 1</button><span class="sm mut" id="attempt"></span></div>
+    </section>
+  </div>
+</div></main>
+
+<style>
+.crew{background:var(--ox2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.mc{background:var(--card);border-radius:14px;padding:16px;border:1.5px solid var(--line)}
+.mc .num{font-size:40px;color:var(--ox)}
+.mc .nm{font-weight:600}
+.dots{display:flex;gap:4px;margin:8px 0}.dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--ox)}.dots i.on{background:var(--ox)}
+.mc q{display:block;font-size:14px;color:var(--mut);quotes:none;overflow-wrap:anywhere}
+</style>
+<section class="band crew"><div class="wrap">
+  <h2>The crew</h2>
+  <p class="sm mut" style="margin-top:-6px">Everyone who signs in shows up here: day count, today's boxes, and latest report. <a href="#" id="signOut" hidden>Sign out</a></p>
+  <div class="cards" id="cards"><p class="mut">No one has started yet.</p></div>
+</div></section>
+
+<script>
+{
+const ITEMS=[["Word","Today's chapter + 10 pages"],["Prayer","15 min + journal line"],["Workout 1","45 min strength or conditioning"],["Workout 2","45 min outdoors"],["Fuel","Plan kept, no alcohol, no cheat meal"],["Water","3 liters"],["Witness","Progress photo + report to partner"]];
+const SEG=[[16,"Mark",0,"Foundation · Following Jesus"],[20,"Philippians",16,"Foundation · Joy and endurance"],[25,"James",20,"Foundation · Faith that works"],[38,"Nehemiah",25,"Fire · Rebuilding walls"],[44,"Ephesians",38,"Fire · Identity and armor"],[50,"1 Timothy",44,"Fire · Training for godliness"],[74,"Joshua",50,"Forging · Courage and conquest"],[75,"2 Timothy",71,"Forging · Finishing the race"]];
+const reading=d=>{for(const[e,b,o,p] of SEG)if(d<=e)return[b+" "+(d-o),p];return["—",""]};
+const pad=n=>String(n).padStart(2,"0");
+const ds=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const fmt=s=>pd(s).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+const $=id=>document.getElementById(id);
+const full=e=>!!e&&Array.isArray(e.c)&&e.c.filter(Boolean).length===7;
+const API=String(window.API_URL||"").trim();
+const LS={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}};
+let myName=null,pin=null,myId=null,me=null,crew=[],sel=null,ready=false,writing=false,again=false,armed=false;
+async function post(body){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});return r.json()}
+
+function stat(m){
+  const today=ds(new Date());let n=diff(m.start,today)+1;
+  if(n<1)return{n:0,pre:true,done:0};
+  let miss=0,done=0;
+  for(let i=1;i<=Math.min(n,75);i++){const d=addD(m.start,i-1),e=(m.log||{})[d];if(full(e))done++;else if(i<n&&!miss)miss=i}
+  return{n,miss,done,fin:n>75||(n===75&&done===75)};
+}
+function render(){
+  const today=ds(new Date());
+  const signed=!!myName;
+  $("signBox").hidden=!ready||signed;$("startBox").hidden=!(ready&&signed&&!me);$("trackBox").hidden=!me;$("signOut").hidden=!signed||!API;
+  if(!ready){return}
+  if(!me){$("status").textContent=signed?"Choose your Day 1 to begin.":"Sign in to start.";$("dayBig").firstChild.nodeValue="—";return}
+  const s=stat(me),dn=Math.max(0,Math.min(s.n,75));
+  $("dayBig").firstChild.nodeValue=s.pre?"0":String(dn);
+  $("barFill").style.width=(s.done/75*100)+"%";
+  const [r,p]=reading(Math.max(1,dn));$("reading").textContent=s.pre?"Starts "+fmt(me.start):r;$("phase").textContent=s.pre?"":p;
+  $("status").textContent=s.pre?"Your 75 days begin "+fmt(me.start)+".":s.fin&&s.done===75?"All 75 days complete. Well done, good and faithful servant.":s.miss?"Day "+s.miss+" isn't complete. Fix it if you forgot a box, or restart at Day 1.":s.done+" of 75 days complete. Keep going.";
+  $("attempt").textContent="Attempt "+(me.attempts||1);
+  if(!sel||diff(me.start,sel)<0||diff(sel,today)<0)sel=s.pre?null:today;
+  $("toToday").hidden=!sel||sel===today;
+  const e=(me.log||{})[sel]||{c:[0,0,0,0,0,0,0],r:""};
+  $("selLabel").textContent=sel?"Day "+(diff(me.start,sel)+1)+" · "+fmt(sel):"Not started";
+  $("list").innerHTML=ITEMS.map(([t,d],i)=>'<label class="chk'+(e.c[i]?" on":"")+'"><input type="checkbox" data-i="'+i+'"'+(e.c[i]?" checked":"")+(sel?"":" disabled")+'><span><div class="t">'+t+'</div><div class="d">'+d+'</div></span></label>').join("");
+  if(document.activeElement!==$("report"))$("report").value=e.r||"";
+  $("report").disabled=$("saveRep").disabled=!sel;
+  let g="";for(let i=1;i<=75;i++){const d=addD(me.start,i-1),x=(me.log||{})[d],fut=diff(d,today)<0,cnt=x?x.c.filter(Boolean).length:0;
+    const c=fut?"fut":full(x)?"full":cnt?"part":(diff(d,today)>0?"miss":"");
+    g+='<button class="cell '+c+(d===today?" today":"")+(d===sel?" sel":"")+'" data-d="'+d+'"'+(fut?" disabled":"")+' aria-label="Day '+i+'">'+i+"</button>"}
+  $("grid").innerHTML=g;
+  $("restart").textContent=armed?"Tap again to restart":"Restart at Day 1";
+}
+async function renderCrew(){
+  const live=crew.filter(c=>c.data&&c.data.start);
+  if(!live.length){$("cards").innerHTML='<p class="mut">No one has started yet.</p>';return}
+  const today=ds(new Date());const box=$("cards");box.textContent="";
+  live.sort((a,b)=>stat(b.data).done-stat(a.data).done).forEach(c=>{
+    const m=c.data,s=stat(m),e=(m.log||{})[today],last=Object.keys(m.log||{}).sort().reverse().find(k=>m.log[k].r);
+    const el=document.createElement("div");el.className="mc";
+    el.innerHTML='<div class="nm"></div><div class="num"></div><div class="sm mut st"></div><div class="dots">'+ITEMS.map((_,i)=>'<i class="'+(e&&e.c[i]?"on":"")+'"></i>').join("")+'</div><q></q>';
+    el.querySelector(".nm").textContent=c.id+(c.id===myId&&API?" (you)":"");
+    el.querySelector(".num").textContent=s.pre?"Day 0":"Day "+Math.min(s.n,75);
+    el.querySelector(".st").textContent=s.done+" of 75 complete · attempt "+(m.attempts||1)+(s.miss?" · needs a restart":"");
+    el.querySelector("q").textContent=last?"“"+m.log[last].r+"” ("+fmt(last)+")":"No report yet.";
+    box.appendChild(el)});
+}
+async function save(){
+  if(!me)return;
+  if(!API){LS.set("f75-local",JSON.stringify(me));crew=[{id:"You",data:me}];return}
+  if(!myName)return;
+  const c=crew.find(x=>x.id===myId);if(c)c.data=me;else crew.push({id:myId,data:me});
+  if(writing){again=true;return}
+  writing=true;$("saved").textContent="Saving…";
+  try{const r=await post({name:myName,pin,data:me});$("saved").textContent=r.ok?"Saved":(r.error||"Couldn't save.")}catch(err){$("saved").textContent="Couldn't save. Check your connection."}
+  writing=false;if(again){again=false;save()}
+}
+async function loadCrew(){
+  try{const r=await (await fetch(API)).json();if(!r.ok)return;
+    crew=r.crew.map(c=>({id:c.name,data:c.data}));
+    if(myName&&!writing){const mine=crew.find(c=>c.id.toLowerCase()===myName.toLowerCase());if(mine){myId=mine.id;me=JSON.parse(JSON.stringify(mine.data))}}
+    ready=true;clearTimeout(timer);render();renderCrew();
+  }catch(_){if(!ready)$("status").textContent="Couldn't reach the crew sheet. Check your connection."}
+}
+$("signForm").addEventListener("submit",async ev=>{
+  ev.preventDefault();const n=$("nm").value.trim(),p=$("pin").value.trim();$("signErr").textContent="Checking…";
+  try{const r=await post({name:n,pin:p,check:true});
+    if(!r.ok){$("signErr").textContent=r.error||"Couldn't sign in.";return}
+    myName=n;myId=n;pin=p;LS.set("f75-name",n);LS.set("f75-pin",p);
+    me=r.exists&&r.data&&r.data.start?r.data:null;
+    const ex=crew.find(c=>c.id.toLowerCase()===n.toLowerCase());if(ex)myId=ex.id;
+    $("signErr").textContent="";render();renderCrew();
+  }catch(_){$("signErr").textContent="Couldn't reach the crew sheet."}
+});
+$("signOut").addEventListener("click",ev=>{ev.preventDefault();LS.set("f75-name",null);LS.set("f75-pin",null);myName=myId=pin=null;me=null;sel=null;render();renderCrew()});
+function entry(){me.log=me.log||{};if(!me.log[sel])me.log[sel]={c:[0,0,0,0,0,0,0],r:""};return me.log[sel]}
+$("list").addEventListener("change",ev=>{const i=+ev.target.dataset.i;if(!sel||isNaN(i))return;const e=entry();e.c=e.c.slice();e.c[i]=ev.target.checked?1:0;render();renderCrew();save()});
+$("saveRep").addEventListener("click",()=>{if(!sel)return;entry().r=$("report").value.trim();render();renderCrew();save()});
+$("grid").addEventListener("click",ev=>{const b=ev.target.closest(".cell");if(!b||b.disabled)return;sel=b.dataset.d;render()});
+$("toToday").addEventListener("click",()=>{sel=ds(new Date());render()});
+$("startDate").value=ds(new Date());
+$("startBtn").addEventListener("click",()=>{const v=$("startDate").value;if(!v)return;me={start:v,attempts:1,log:{}};sel=null;render();save();renderCrew()});
+$("restart").addEventListener("click",()=>{if(!armed){armed=true;render();setTimeout(()=>{armed=false;render()},4000);return}
+  armed=false;me={start:ds(new Date()),attempts:(me.attempts||1)+1,log:{}};sel=null;render();save();renderCrew()});
+const timer=setTimeout(()=>{if(!ready)$("status").textContent="Still connecting… check your internet connection."},10000);
+if(!API){
+  clearTimeout(timer);ready=true;myName=myId="You";
+  try{me=JSON.parse(LS.get("f75-local")||"null")}catch(_){me=null}
+  if(me)crew=[{id:"You",data:me}];
+  render();renderCrew();
+  $("status").textContent=me?$("status").textContent:"Solo mode: progress stays on this device. Add your Apps Script URL in config.js to share with a crew.";
+}else{
+  const n=LS.get("f75-name"),p=LS.get("f75-pin");if(n&&p){myName=myId=n;pin=p}
+  loadCrew();setInterval(()=>{if(!document.hidden&&!writing)loadCrew()},60000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!writing)loadCrew()});
+}
+render();
+}
+</script>
+</body></html>
