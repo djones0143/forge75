@@ -4,8 +4,8 @@ A phone-friendly tracker for a faith-based 75 Hard challenge. It shows seven dai
 
 ## 1. Set up the Google Sheet backend (about 5 minutes)
 
-1. Create a new Google Sheet, for example "Forge75 Crew".
-2. Go to **Extensions → Apps Script**. Delete the starter code and paste in everything from `apps-script/Code.gs`, then save.
+1. Create a Google Sheet and put its ID (the long code in its URL) in `SHEET_ID` at the top of `apps-script/Code.gs`.
+2. Go to **script.google.com → New project** (works from a phone browser in desktop view), or use **Extensions → Apps Script** in the sheet on a computer. Delete the starter code, paste in everything from `apps-script/Code.gs`, and save.
 3. Click **Deploy → New deployment**. Choose the gear icon, then **Web app**.
    - Execute as: **Me**
    - Who has access: **Anyone**

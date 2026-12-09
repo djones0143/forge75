@@ -1,13 +1,17 @@
 /**
  * 75 Hard Faith Tracker: Google Apps Script backend.
- * Paste this into Extensions > Apps Script in a new Google Sheet,
- * then Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
+ * Works two ways:
+ *  - Standalone: script.google.com > New project, paste this, Deploy as Web app.
+ *  - Bound: in the sheet, Extensions > Apps Script, paste this, Deploy as Web app.
+ * Deploy settings: Execute as: Me, Who has access: Anyone.
  * Each crew member's progress is one row on the "crew" tab.
  */
 const TAB = 'crew';
+// The Forge75 Crew sheet. Change this if you use a different sheet.
+const SHEET_ID = '1opiaUK3zki_PhgVEgizbqiD8q0qe44tpxQ4epNBtgBg';
 
 function sheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.openById(SHEET_ID);
   const sh = ss.getSheetByName(TAB) || ss.insertSheet(TAB);
   if (sh.getLastRow() === 0) sh.appendRow(['name', 'pinHash', 'data', 'updated']);
   return sh;
